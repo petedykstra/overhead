@@ -96,3 +96,7 @@ All keyless, served by `overheadFeeds` from `functions/feeds.js`:
 - **Viewers** (`/api/presence`): a 30 s heartbeat per open page; only a rounded (~10 km) position and the place name are stored, for about a minute.
 
 Adding a city or state is one entry in the matching sources list.
+
+## License
+
+Code: [MIT](LICENSE). The vendored satellite.js keeps its own MIT license (`public/vendor/satellite-js/LICENSE.md`). The data shown in the app belongs to its publishers and is used under their terms; see the [sources page](https://petedykstra.github.io/overhead/).
