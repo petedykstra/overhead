@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07090d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Overhead</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css?v=20">
+</head>
+<body>
+  <main id="app">
+    <section id="sky" aria-label="Radar view of what is around you">
+      <canvas id="iso3d" hidden></canvas>
+      <canvas id="radar"></canvas>
+
+      <header class="hud top-left">
+        <div class="brand">Overhead</div>
+        <div class="sub"><span id="count">—</span> <span id="place" class="muted"></span></div>
+        <div class="viewers-wrap"><button id="viewers" class="viewers" type="button" hidden><i></i><span id="viewersN"></span></button>
+          <div id="viewersPop" class="viewers-pop" role="tooltip"></div></div>
+        <div id="busy" class="busy" hidden role="status"><i></i><span>Loading…</span></div>
+      </header>
+
+      <div class="hud top-right">
+        <button id="layersBtn" class="chip toggle" aria-pressed="true" title="Choose what to show">
+          <svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg><span>Layers</span>
+        </button>
+        <button id="isoBtn" class="chip toggle" aria-pressed="false" title="3D view with terrain (right-drag or Shift-drag to rotate and tilt)">3D</button>
+        <button id="unitsBtn" class="chip" title="Change units">mi</button>
+        <button id="radiusBtn" class="chip" title="Visible radius">15 mi</button>
+        <button id="locBtn" class="icon" title="Set location" aria-label="Set location">
+          <svg viewBox="0 0 24 24"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+        </button>
+        <button id="fsBtn" class="icon" title="Full screen" aria-label="Full screen">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+      </div>
+
+      <div id="layersPop" class="pop layers-pop" hidden>
+        <label class="lyr"><span class="sw plane"></span>Aircraft<em data-count="planes"></em><input id="lyr-planes" type="checkbox" role="switch"></label>
+        <label class="lyr"><span class="sw train"></span>Trains<em data-count="trains"></em><input id="lyr-trains" type="checkbox" role="switch"></label>
+        <label class="lyr"><span class="sw balloon"></span>Weather balloons<em data-count="balloons"></em><input id="lyr-balloons" type="checkbox" role="switch"></label>
+        <label class="lyr"><span class="sw sat"></span>Satellites<em data-count="sats"></em><input id="lyr-sats" type="checkbox" role="switch"></label>
+        <label class="lyr sub">Show
+          <select id="satFilter">
+            <option value="all">All satellites</option>
+            <option value="bright">Bright &amp; space stations</option>
+            <option value="station">Space stations</option>
+            <option value="starlink">Starlink</option>
+            <option value="oneweb">OneWeb</option>
+            <option value="nav">Navigation (GPS, Galileo…)</option>
+            <option value="weather">Weather</option>
+            <option value="other">Everything else</option>
+          </select></label>
+        <label class="lyr"><span class="sw webcam"></span>Webcams<em data-count="webcams"></em><input id="lyr-webcams" type="checkbox" role="switch"></label>
+        <label class="lyr"><span class="sw cam"></span>Traffic cams<em data-count="cams"></em><input id="lyr-cams" type="checkbox" role="switch"></label>
+        <label class="lyr"><span class="sw alpr"></span>Plate readers (Flock etc.)<em data-count="alpr"></em><input id="lyr-alpr" type="checkbox" role="switch"></label>
+        <label class="lyr"><span class="sw sensor"></span>Weather &amp; air sensors<em data-count="sensors"></em><input id="lyr-sensors" type="checkbox" role="switch"></label>
+        <label class="lyr"><span class="sw water"></span>Water level &amp; flow<em data-count="water"></em><input id="lyr-water" type="checkbox" role="switch"></label>
+        <label class="lyr"><span class="sw radio"></span>Radio<em data-count="radio"></em><input id="lyr-radio" type="checkbox" role="switch"></label>
+        <label class="lyr sub">Show
+          <select id="radioFilter">
+            <option value="all">All radio</option>
+            <option value="listen">Playable streams &amp; receivers</option>
+            <option value="broadcast">Broadcast stations</option>
+            <option value="weather">NOAA Weather Radio</option>
+            <option value="repeater">Ham repeaters</option>
+            <option value="atc">Air traffic control</option>
+            <option value="sdr">Web SDR receivers</option>
+          </select></label>
+        <label class="lyr"><span class="sw wild"></span>Wildlife<em data-count="wildlife"></em><input id="lyr-wildlife" type="checkbox" role="switch"></label>
+        <label class="lyr sub">Show
+          <select id="wildFilter">
+            <option value="all">All animals</option>
+            <option value="birds">Birds</option>
+            <option value="mammals">Mammals</option>
+            <option value="herps">Reptiles &amp; amphibians</option>
+            <option value="water">Fish &amp; mollusks</option>
+            <option value="bugs">Insects &amp; spiders</option>
+          </select></label>
+        <label class="lyr"><span class="sw traffic"></span>Traffic incidents<em data-count="traffic"></em><input id="lyr-traffic" type="checkbox" role="switch"></label>
+        <p class="lyr-note muted">Crashes, stalls, hazards and roadwork: Minnesota (MnDOT), California (CHP), Austin.</p>
+        <label class="lyr"><span class="sw fires"></span>Wildfires<em data-count="fires"></em><input id="lyr-fires" type="checkbox" role="switch"></label>
+        <label class="lyr sub">Show
+          <select id="fireFilter">
+            <option value="wild">Wildfires</option>
+            <option value="all">Wildfires &amp; prescribed burns</option>
+          </select></label>
+        <label class="lyr"><span class="sw hazards"></span>Hazards &amp; warnings<em data-count="hazards"></em><input id="lyr-hazards" type="checkbox" role="switch"></label>
+        <label class="lyr sub">Show
+          <select id="hazFilter">
+            <option value="all">All hazards</option>
+            <option value="quakes">Earthquakes</option>
+            <option value="severe">Tornado &amp; severe storms</option>
+            <option value="flood">Floods &amp; tropical</option>
+            <option value="winter">Winter weather</option>
+            <option value="fire">Fire weather &amp; heat</option>
+            <option value="alerts">All NWS alerts</option>
+            <option value="global">Global disasters (GDACS)</option>
+          </select></label>
+        <label class="lyr"><span class="sw buoys"></span>Ocean buoys<em data-count="buoys"></em><input id="lyr-buoys" type="checkbox" role="switch"></label>
+        <label class="lyr"><span class="sw safety"></span>911 calls &amp; crime<em data-count="safety"></em><input id="lyr-safety" type="checkbox" role="switch"></label>
+        <label class="lyr sub">Show
+          <select id="safetyFilter">
+            <option value="all">Calls &amp; crimes</option>
+            <option value="calls">911 calls (past day)</option>
+            <option value="crime">Reported crimes (past 2 weeks)</option>
+            <option value="violent">Violence &amp; weapons</option>
+            <option value="property">Theft &amp; property</option>
+            <option value="fire">Fire &amp; medical</option>
+            <option value="traffic">Traffic</option>
+          </select></label>
+        <p class="lyr-note muted">911 calls: Minneapolis, San Francisco, Seattle (fire), Cincinnati, Montgomery County MD. Crime: Minneapolis, San Francisco, Seattle, Chicago.</p>
+        <label class="lyr map"><span class="sw map"></span>Map background<input id="lyr-map" type="checkbox" role="switch"></label>
+        <p class="hint">Map: © OpenStreetMap contributors, via OpenFreeMap. Trains: Amtrak, VIA Rail and Brightline. Balloons: radiosondes tracked by SondeHub volunteers. Webcams: Windy. Traffic cams: NYC DOT and Caltrans. Plate readers: DeFlock (OpenStreetMap). Sensors: airport weather, Sensor.Community air quality. Water: USGS stream, lake and well gauges, NOAA tides and river forecast gauges (flood status), UK Environment Agency, Water Survey of Canada. Radio: stations from Wikidata with streams from Radio Browser, repeaters from HearHam, web receivers from KiwiSDR and Receiverbook, airport frequencies from OurAirports (live ATC audio links go to LiveATC.net). Wildlife: the past week's sightings by iNaturalist users (sensitive species' locations are blurred). 911 calls &amp; crime: city open-data portals (Minneapolis, San Francisco, Seattle, Chicago, Cincinnati, Montgomery County MD); locations are blurred to the block and sensitive calls withheld. Traffic: MnDOT, CHP, City of Austin. Wildfires: NIFC WFIGS interagency incidents and perimeters (US), NASA EONET (elsewhere). Hazards: USGS earthquakes, NWS alerts, SPC storm reports, GDACS. Buoys: NOAA National Data Buoy Center.</p>
+      </div>
+
+      <div id="radiusPop" class="pop" hidden>
+        <label>Visible radius <b id="radiusVal">15 mi</b></label>
+        <input id="radiusRange" type="range" min="1" max="60" step="1" value="15">
+        <label class="row"><input id="groundChk" type="checkbox"> Show aircraft on the ground</label>
+        <hr>
+        <label class="lyr-sel">Satellites
+          <select id="satView">
+            <option value="over">Over this area</option>
+            <option value="sky">Whole sky (sky view)</option>
+          </select></label>
+        <div id="minElRow">
+          <label>Satellites above <b id="minElVal">10°</b></label>
+          <input id="minElRange" type="range" min="0" max="60" step="5" value="10">
+        </div>
+        <p class="hint">Over this area: satellites whose ground point is inside the map, shown where they are. Whole sky: every one above your horizon, plotted with straight up at the center and the horizon at the edge. From CelesTrak's ~17,000 active satellites.</p>
+        <p class="hint">Drag the radar to move it; scroll, pinch or double-click to zoom. In 3D, right-drag or Shift-drag to rotate and tilt (Q / E turn). The address bar keeps the view, so you can bookmark or share it.</p>
+      </div>
+
+      <div class="hud bottom-right muted" id="legend" hidden></div>
+
+      <div id="nowPlaying" class="now-playing" hidden title="Show this station">
+        <span class="eq"><i></i><i></i><i></i></span>
+        <span class="np-text"><b class="np-name"></b><span class="np-sub"></span></span>
+        <button id="npStop" type="button" aria-label="Stop">■</button>
+      </div>
+
+      <div class="hud bottom-left muted" id="status">Locating…</div>
+    </section>
+
+    <aside id="list" aria-label="What is around you">
+      <section id="planeSec" class="sec">
+        <h3 id="planeHead">Aircraft</h3>
+        <div id="planeCards" class="cards"></div>
+        <p id="planeNone" class="none muted" hidden></p>
+      </section>
+      <section id="trainsSec" class="sec">
+        <h3 id="trainsHead">Trains</h3>
+        <div id="trainsCards" class="cards"></div>
+        <p id="trainsNone" class="none muted" hidden></p>
+      </section>
+      <section id="balloonsSec" class="sec">
+        <h3 id="balloonsHead">Weather balloons</h3>
+        <div id="balloonsCards" class="cards"></div>
+        <p id="balloonsNone" class="none muted" hidden></p>
+        <p id="balloonsNote" class="none muted note" hidden></p>
+      </section>
+      <section id="sensorsSec" class="sec">
+        <h3 id="sensorsHead">Sensors</h3>
+        <div id="sensorsCards" class="cards"></div>
+        <p id="sensorsNone" class="none muted" hidden></p>
+      </section>
+      <section id="waterSec" class="sec">
+        <h3 id="waterHead">Water gauges</h3>
+        <div id="waterCards" class="cards"></div>
+        <p id="waterNone" class="none muted" hidden></p>
+      </section>
+      <section id="hazardsSec" class="sec">
+        <h3 id="hazardsHead">Hazards &amp; warnings</h3>
+        <div id="hazardsCards" class="cards"></div>
+        <p id="hazardsNone" class="none muted" hidden></p>
+      </section>
+      <section id="firesSec" class="sec">
+        <h3 id="firesHead">Wildfires</h3>
+        <div id="firesCards" class="cards"></div>
+        <p id="firesNone" class="none muted" hidden></p>
+      </section>
+      <section id="trafficSec" class="sec">
+        <h3 id="trafficHead">Traffic events</h3>
+        <div id="trafficCards" class="cards"></div>
+        <p id="trafficNone" class="none muted" hidden></p>
+      </section>
+      <section id="buoysSec" class="sec">
+        <h3 id="buoysHead">Ocean buoys</h3>
+        <div id="buoysCards" class="cards"></div>
+        <p id="buoysNone" class="none muted" hidden></p>
+      </section>
+      <section id="safetySec" class="sec">
+        <h3 id="safetyHead">Public safety</h3>
+        <div id="safetyCards" class="cards"></div>
+        <p id="safetyNone" class="none muted" hidden></p>
+      </section>
+      <section id="wildlifeSec" class="sec">
+        <h3 id="wildlifeHead">Wildlife</h3>
+        <div id="wildlifeCards" class="cards"></div>
+        <p id="wildlifeNone" class="none muted" hidden></p>
+      </section>
+      <section id="rstationSec" class="sec">
+        <h3 id="rstationHead">Radio stations</h3>
+        <div id="rstationCards" class="cards"></div>
+        <p id="rstationNone" class="none muted" hidden></p>
+      </section>
+      <section id="rstreamSec" class="sec">
+        <h3 id="rstreamHead">Internet radio</h3>
+        <div id="rstreamCards" class="cards"></div>
+        <p id="rstreamNone" class="none muted" hidden></p>
+      </section>
+      <section id="rrepeaterSec" class="sec">
+        <h3 id="rrepeaterHead">Ham repeaters</h3>
+        <div id="rrepeaterCards" class="cards"></div>
+        <p id="rrepeaterNone" class="none muted" hidden></p>
+      </section>
+      <section id="ratcSec" class="sec">
+        <h3 id="ratcHead">Air traffic control</h3>
+        <div id="ratcCards" class="cards"></div>
+        <p id="ratcNone" class="none muted" hidden></p>
+      </section>
+      <section id="rsdrSec" class="sec">
+        <h3 id="rsdrHead">Web radio receivers</h3>
+        <div id="rsdrCards" class="cards"></div>
+        <p id="rsdrNone" class="none muted" hidden></p>
+      </section>
+      <section id="webcamsSec" class="sec">
+        <h3 id="webcamsHead">Webcams</h3>
+        <div id="webcamsCards" class="cards"></div>
+        <p id="webcamsNone" class="none muted" hidden></p>
+      </section>
+      <section id="camsSec" class="sec">
+        <h3 id="camsHead">Traffic cams</h3>
+        <div id="camsCards" class="cards"></div>
+        <p id="camsNone" class="none muted" hidden></p>
+      </section>
+      <section id="alprSec" class="sec">
+        <h3 id="alprHead">Plate readers</h3>
+        <div id="alprCards" class="cards"></div>
+        <p id="alprNone" class="none muted" hidden></p>
+      </section>
+      <section id="satSec" class="sec">
+        <h3 id="satHead">Satellites</h3>
+        <div id="satCards" class="cards"></div>
+        <p id="satNone" class="none muted" hidden></p>
+      </section>
+      <div id="empty" class="empty" hidden>
+        <div class="empty-ring"></div>
+        <p>Nothing to show</p>
+        <p class="muted">Turn on Aircraft or Satellites at the top.</p>
+      </div>
+      <footer class="credits muted">
+        Live ADS-B data: <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a> / <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> ·
+        Routes &amp; types: <a href="https://www.adsbdb.com" target="_blank" rel="noopener">adsbdb</a> ·
+        Photos: <a href="https://www.planespotters.net" target="_blank" rel="noopener">Planespotters.net</a>, <a href="https://www.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> ·
+        Trains: <a href="https://amtraker.com" target="_blank" rel="noopener">Amtraker</a> ·
+        Balloons: <a href="https://sondehub.org" target="_blank" rel="noopener">SondeHub</a> ·
+        Webcams: <a href="https://www.windy.com/webcams" target="_blank" rel="noopener">Windy.com</a> ·
+        Cams: <a href="https://webcams.nyctmc.org" target="_blank" rel="noopener">NYC DOT</a>, <a href="https://cwwp2.dot.ca.gov" target="_blank" rel="noopener">Caltrans</a> ·
+        Plate readers: <a href="https://deflock.me" target="_blank" rel="noopener">DeFlock</a> / © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> ·
+        Sensors: <a href="https://aviationweather.gov" target="_blank" rel="noopener">NWS</a>, <a href="https://waterdata.usgs.gov" target="_blank" rel="noopener">USGS</a>, <a href="https://tidesandcurrents.noaa.gov" target="_blank" rel="noopener">NOAA</a>, <a href="https://sensor.community" target="_blank" rel="noopener">Sensor.Community</a> ·
+        Water: <a href="https://waterdata.usgs.gov" target="_blank" rel="noopener">USGS</a>, <a href="https://water.noaa.gov" target="_blank" rel="noopener">NOAA NWPS</a>, <a href="https://environment.data.gov.uk/flood-monitoring/doc/reference" target="_blank" rel="noopener">Environment Agency</a> (OGL), <a href="https://wateroffice.ec.gc.ca" target="_blank" rel="noopener">Water Survey of Canada</a> ·
+        Radio: <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>, <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a>, <a href="https://hearham.com" target="_blank" rel="noopener">HearHam</a>, <a href="http://kiwisdr.com/public/" target="_blank" rel="noopener">KiwiSDR</a>, <a href="https://www.receiverbook.de" target="_blank" rel="noopener">Receiverbook</a>, <a href="https://ourairports.com" target="_blank" rel="noopener">OurAirports</a>, <a href="https://www.liveatc.net" target="_blank" rel="noopener">LiveATC</a> ·
+        Wildlife: <a href="https://www.inaturalist.org" target="_blank" rel="noopener">iNaturalist</a> (photos © their observers) ·
+        911 calls &amp; crime: <a href="https://opendata.minneapolismn.gov/" target="_blank" rel="noopener">Minneapolis</a>, <a href="https://datasf.org" target="_blank" rel="noopener">DataSF</a>, <a href="https://data.seattle.gov" target="_blank" rel="noopener">Seattle</a>, <a href="https://data.cityofchicago.org" target="_blank" rel="noopener">Chicago</a>, <a href="https://data.cincinnati-oh.gov" target="_blank" rel="noopener">Cincinnati</a> and <a href="https://data.montgomerycountymd.gov" target="_blank" rel="noopener">Montgomery County</a> open data · Traffic: <a href="https://511mn.org" target="_blank" rel="noopener">MnDOT</a>, <a href="https://cad.chp.ca.gov" target="_blank" rel="noopener">CHP</a>, City of Austin · Fires: <a href="https://data-nifc.opendata.arcgis.com" target="_blank" rel="noopener">NIFC</a>, <a href="https://eonet.gsfc.nasa.gov" target="_blank" rel="noopener">NASA EONET</a> · Hazards: <a href="https://earthquake.usgs.gov" target="_blank" rel="noopener">USGS</a>, <a href="https://www.weather.gov" target="_blank" rel="noopener">NWS</a>, <a href="https://www.spc.noaa.gov" target="_blank" rel="noopener">SPC</a>, <a href="https://www.gdacs.org" target="_blank" rel="noopener">GDACS</a> · Buoys: <a href="https://www.ndbc.noaa.gov" target="_blank" rel="noopener">NOAA NDBC</a> ·
+        Map: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> ·
+        Orbits: <a href="https://celestrak.org" target="_blank" rel="noopener">CelesTrak</a>, <a href="https://github.com/shashwatak/satellite-js" target="_blank" rel="noopener">satellite.js</a>
+      </footer>
+    </aside>
+  </main>
+
+  <nav id="viewSwitch" class="view-switch" aria-label="View">
+    <button type="button" data-view="map" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Map</button>
+    <button type="button" data-view="feed" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r=".8"/><circle cx="4" cy="12" r=".8"/><circle cx="4" cy="18" r=".8"/></svg>Feed</button>
+  </nav>
+
+  <div id="sheet" class="sheet" hidden role="dialog" aria-label="Details">
+    <div id="sheetGrab" class="sheet-grab"><i></i></div>
+    <button id="sheetClose" class="sheet-x" type="button" aria-label="Close">✕</button>
+    <div id="sheetBody" class="sheet-body"></div>
+  </div>
+
+  <dialog id="locDlg">
+    <form method="dialog">
+      <h2>Where are you?</h2>
+      <p class="muted">Overhead uses your location to find aircraft, trains, weather balloons and satellites around you. It stays on this device.</p>
+      <button type="button" id="geoBtn" class="primary">Use my current location</button>
+      <div class="or muted">or enter coordinates</div>
+      <input id="coordInput" placeholder="40.7128, -74.0060" autocomplete="off">
+      <p id="locErr" class="err"></p>
+      <div class="actions">
+        <button value="cancel" class="ghost">Cancel</button>
+        <button type="button" id="coordBtn">Use these</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="data.js?v=20"></script>
+  <script src="app.js?v=20"></script>
+  <script type="module" src="sats.js?v=20"></script>
+</body>
+</html>

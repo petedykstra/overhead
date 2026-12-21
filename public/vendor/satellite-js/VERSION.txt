@@ -1,0 +1,1 @@
+satellite.js 7.2.0 (dist, without index.js and the wasm/ bulk propagator). MIT, github.com/shashwatak/satellite-js

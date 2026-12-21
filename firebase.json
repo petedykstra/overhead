@@ -1,0 +1,172 @@
+{
+  "hosting": {
+    "site": "overhead-3d550",
+    "public": "public",
+    "ignore": [
+      "firebase.json",
+      "**/.*"
+    ],
+    "headers": [
+      {
+        "source": "/",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "**/*.@(html|webmanifest)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "**/*.@(js|css)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=300"
+          }
+        ]
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "/api/aircraft",
+        "function": {
+          "functionId": "overheadAircraft",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/tle",
+        "function": {
+          "functionId": "overheadFeeds",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/trains",
+        "function": {
+          "functionId": "overheadFeeds",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/balloons",
+        "function": {
+          "functionId": "overheadFeeds",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/cams",
+        "function": {
+          "functionId": "overheadFeeds",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/webcams",
+        "function": {
+          "functionId": "overheadFeeds",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/alpr",
+        "function": {
+          "functionId": "overheadFeeds",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/sensors",
+        "function": {
+          "functionId": "overheadFeeds",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/wildlife",
+        "function": {
+          "functionId": "overheadFeeds",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/safety",
+        "function": {
+          "functionId": "overheadFeeds",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/presence",
+        "function": {
+          "functionId": "overheadFeeds",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/traffic",
+        "function": {
+          "functionId": "overheadFeeds",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/fires",
+        "function": {
+          "functionId": "overheadFeeds",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/hazards",
+        "function": {
+          "functionId": "overheadFeeds",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/buoys",
+        "function": {
+          "functionId": "overheadFeeds",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/water",
+        "function": {
+          "functionId": "overheadFeeds",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/radio",
+        "function": {
+          "functionId": "overheadFeeds",
+          "region": "us-central1"
+        }
+      }
+    ]
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "overhead",
+      "runtime": "nodejs22",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "*.log"
+      ]
+    }
+  ]
+}
