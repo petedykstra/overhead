@@ -2,7 +2,7 @@
 
 A live map of what's around any location: aircraft and satellites overhead, trains and weather balloons, weather and air sensors, water gauges and ocean buoys, wildfires and hazard warnings, traffic incidents, 911 calls and crime (where cities publish them), webcams and traffic cameras, plate readers, radio, and wildlife sightings. Everything comes from free, public data.
 
-- **Live map:** https://overhead-3d550.web.app
+- **Live map:** https://peterdykstra.com/up
 - **Layers and data sources:** https://petedykstra.github.io/overhead/ (source in [`docs/`](docs/index.html))
 
 ## Layout
